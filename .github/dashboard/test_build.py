@@ -122,7 +122,7 @@ class Dashboard(unittest.TestCase):
             ("1.10-3", "v1.9", False, "Review"),
             (None, "1.0", False, "Review"),
             ("1.0-1", None, False, "Review"),
-            ("r100-1", "2.0", True, "Review"),
+            ("r100-1", "2.0", True, "VCS package"),
             ("1.0-1", "<bad>", False, "Review"),
         ]:
             with self.subTest(local=local, remote=remote):
@@ -132,6 +132,7 @@ class Dashboard(unittest.TestCase):
         for name in ("zeta", "alpha"):
             self.package(name, f"url = https://github.com/owner/{name}")
         self.package("missing")
+        self.package("example-git")
         results = {"aur:alpha": {"version": "1.0-1"}, "upstream:alpha": {"version": "1.0"},
                    "aur:zeta": {"version": "1.0-1"}, "upstream:zeta": {"version": "<unsafe>", "url": "javascript:alert(1)"}}
         with patch.object(build, "releases", return_value=results):
@@ -151,7 +152,10 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn("pkgcheck", html)
         self.assertNotIn("Gentoo", html)
         self.assertNotIn("repology.org", html)
-        self.assertIn("No supported upstream ID", html)
+        self.assertIn('class="dot label review" title="No supported upstream ID">Review</span>', html)
+        self.assertIn('class="dot label vcs-package">VCS package</span>', html)
+        self.assertIn('data-filter="VCS package">VCS package <b>1</b>', html)
+        self.assertNotIn("<small>", html)
 
     def test_empty_or_failed_checks_keep_existing_report(self):
         self.output.mkdir()

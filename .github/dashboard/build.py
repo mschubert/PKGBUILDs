@@ -14,7 +14,7 @@ from urllib.parse import quote, unquote
 from jinja2 import Environment, FileSystemLoader
 
 REPOSITORY = "https://github.com/mschubert/PKGBUILDs"
-STATUSES = ("Outdated", "Review", "Current")
+STATUSES = ("Outdated", "Review", "Current", "VCS package")
 VCS_SUFFIX = re.compile(r"-(git|hg|svn|bzr)$")
 PRERELEASE_TAGS = r"(?i).*(?:alpha|beta|rc|pre|dev)[._-]?\d*|.*\d[ab]\d+"
 
@@ -134,7 +134,7 @@ def releases(rows):
 
 def classify(packaged, upstream, development=False):
     if development:
-        return "Review", "Development package"
+        return "VCS package", ""
     if not packaged:
         return "Review", "No AUR result"
     if not upstream:

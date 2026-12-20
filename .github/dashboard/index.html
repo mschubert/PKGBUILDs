@@ -12,7 +12,7 @@
     --border: #dcdbe7; --divider: #ebeaf2;
   }
   .outdated { --ink: #ab391f; --bg: #ffede6; --dot: #e76641 }
-  .current { --ink: #096553; --bg: #def6ed; --dot: #1c9a7e }
+  .current, .vcs-package { --ink: #096553; --bg: #def6ed; --dot: #1c9a7e }
   .review { --ink: #835800; --bg: #fff3cc; --dot: #dda72a }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -21,7 +21,7 @@
       --border: #494661; --divider: #36344a;
     }
     .outdated { --ink: #ffb59f; --bg: #482b2c; --dot: #ff8863 }
-    .current { --ink: #88e5ca; --bg: #143b36; --dot: #42cfab }
+    .current, .vcs-package { --ink: #88e5ca; --bg: #143b36; --dot: #42cfab }
     .review { --ink: #ffdb85; --bg: #44351f; --dot: #f5bd48 }
   }
   * { box-sizing: border-box }
@@ -34,7 +34,7 @@
   .repository:hover, .repository:focus-visible { color: var(--link) }
   .brand { font-weight: 700; font-size: 17px }
   h1 { font-size: clamp(30px, 5vw, 44px); letter-spacing: -.045em; margin: 26px 0 0 }
-  p, footer, small, header { color: var(--muted); font-size: 14px }
+  p, footer, header { color: var(--muted); font-size: 14px }
   p { margin: 2px 0 24px }
   .bar { gap: 3px; border-radius: 6px; overflow: hidden; margin-bottom: 20px }
   .bar span { height: 10px; background: var(--dot) }
@@ -68,7 +68,7 @@
   td:nth-child(4) { white-space: nowrap }
   .label { font: 600 13px/1.5 system-ui, sans-serif; display: inline-block; padding: 3px 10px;
     border-radius: 16px; background: var(--bg); color: var(--ink) }
-  small { display: block; font: 12px/1.5 system-ui, sans-serif }
+  .label[title] { cursor: help }
   footer { margin: 18px 0 }
   #empty { text-align: center; margin: 32px }
   @media (max-width: 760px) {
@@ -112,14 +112,14 @@
   <p>{{ counts.Outdated }} of {{ rows|length }} packages have newer upstream releases.</p>
   <div class="bar" aria-hidden="true">
     {% for status in statuses if counts[status] %}
-    <span class="{{ status|lower }}" style="flex: {{ counts[status] }}"></span>
+    <span class="{{ status|lower|replace(' ', '-') }}" style="flex: {{ counts[status] }}"></span>
     {% endfor %}
   </div>
   <nav aria-label="Filter packages">
     <div class="filters">
       <button aria-pressed="true" data-filter="">All <b>{{ rows|length }}</b></button>
       {% for status in statuses %}
-      <button aria-pressed="false" class="dot {{ status|lower }}" data-filter="{{ status }}">{{ status }} <b>{{ counts[status] }}</b></button>
+      <button aria-pressed="false" class="dot {{ status|lower|replace(' ', '-') }}" data-filter="{{ status }}">{{ status }} <b>{{ counts[status] }}</b></button>
       {% endfor %}
     </div>
     <input type="search" placeholder="Search packages…" aria-label="Search packages">
@@ -140,8 +140,7 @@
           <td data-title="Upstream">
             {% if row.url and row.upstream %}<a href="{{ row.url }}">{{ row.upstream }}</a>{% else %}{{ row.upstream or '—' }}{% endif %}
           </td>
-          <td><span class="dot label {{ row.status|lower }}">{{ row.status }}</span>
-            {% if row.reason %}<small>{{ row.reason }}</small>{% endif %}
+          <td><span class="dot label {{ row.status|lower|replace(' ', '-') }}"{% if row.reason %} title="{{ row.reason }}"{% endif %}>{{ row.status }}</span>
           </td>
         </tr>
       {% endfor %}
@@ -151,7 +150,7 @@
   </section>
   <footer>
     Updated daily from AUR, PyPI, GitHub and CTAN, using the PKGBUILDs in this repository.
-    Review indicates missing data, a development package, an unfamiliar version format or an AUR version ahead of upstream.
+    Review indicates missing data, an unfamiliar version format or an AUR version ahead of upstream.
   </footer>
 </main>
 <script>
