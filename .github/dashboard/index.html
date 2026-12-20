@@ -62,7 +62,7 @@
   tr:hover { background: var(--hover) }
   a { color: var(--link); text-decoration: none }
   a:hover, a:focus { text-decoration: underline }
-  td:first-child { width: 36% }
+  td:first-child { width: 48%; white-space: nowrap }
   td:first-child a { color: var(--text); font-weight: bold }
   td:first-child span { color: var(--muted); font-weight: normal }
   td:nth-child(4) { white-space: nowrap }
@@ -81,7 +81,7 @@
     tbody tr:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px;
       border-top: 1px solid var(--divider) }
     td { padding: 0; border: 0 }
-    td:first-child { width: auto; grid-column: 1/-1 }
+    td:first-child { width: auto; grid-column: 1/-1; white-space: normal }
     td[data-title]::before { content: attr(data-title); display: block; color: var(--muted);
       font: 12px/1.6 system-ui, sans-serif }
     td:nth-child(4) { grid-row: 2; grid-column: 1/-1 }
