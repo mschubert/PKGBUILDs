@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Package status · ArchLinux AUR</title>
+<style>
+  :root {
+    --page: #f5f6fa; --surface: #fff; --heading: #f0eff7; --hover: #faf9ff;
+    --text: #242239; --muted: #64617a; --link: #5443a0; --selected: #363054;
+    --border: #dcdbe7; --divider: #ebeaf2;
+  }
+  .outdated { --ink: #ab391f; --bg: #ffede6; --dot: #e76641 }
+  .current { --ink: #096553; --bg: #def6ed; --dot: #1c9a7e }
+  .review { --ink: #835800; --bg: #fff3cc; --dot: #dda72a }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #14131e; --surface: #1e1d2c; --heading: #2a293c; --hover: #28263b;
+      --text: #f0eef9; --muted: #b6b2cd; --link: #bdb1ff; --selected: #594798;
+      --border: #494661; --divider: #36344a;
+    }
+    .outdated { --ink: #ffb59f; --bg: #482b2c; --dot: #ff8863 }
+    .current { --ink: #88e5ca; --bg: #143b36; --dot: #42cfab }
+    .review { --ink: #ffdb85; --bg: #44351f; --dot: #f5bd48 }
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif }
+  main { width: min(1060px, 94%); margin: 36px auto }
+  header, nav, .brand, .header-links, .filters, .bar { display: flex; align-items: center; gap: 12px }
+  header, nav { justify-content: space-between; flex-wrap: wrap }
+  .header-links { margin-left: auto }
+  .repository { display: inline-flex; color: var(--muted); padding: 4px; border-radius: 4px }
+  .repository:hover, .repository:focus-visible { color: var(--link) }
+  .brand { font-weight: 700; font-size: 17px }
+  h1 { font-size: clamp(30px, 5vw, 44px); letter-spacing: -.045em; margin: 26px 0 0 }
+  p, footer, small, header { color: var(--muted); font-size: 14px }
+  p { margin: 2px 0 24px }
+  .bar { gap: 3px; border-radius: 6px; overflow: hidden; margin-bottom: 20px }
+  .bar span { height: 10px; background: var(--dot) }
+  nav { margin-bottom: 16px }
+  button, input { background: var(--surface); color: inherit; border: 1px solid var(--border); border-radius: 8px;
+    font: inherit; padding: 8px 13px }
+  input::placeholder { color: var(--muted); opacity: 1 }
+  button { cursor: pointer; font-size: 14px }
+  button:hover, input:focus { border-color: var(--link) }
+  button[aria-pressed=true] { background: var(--selected); color: white; border-color: var(--selected) }
+  button b { margin-left: 6px; font-variant-numeric: tabular-nums }
+  .filters { flex-wrap: wrap; gap: 6px }
+  .dot::before { content: ''; display: inline-block; border-radius: 50%; width: 8px; height: 8px;
+    background: var(--dot); margin-right: 7px }
+  section { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden }
+  table { width: 100%; text-align: left; border-collapse: collapse }
+  th, td { padding: 14px 18px; overflow-wrap: anywhere }
+  th { font-size: 13px; font-weight: 600; color: var(--muted); background: var(--heading) }
+  th button { background: transparent; border: 0; padding: 0; font: inherit; text-align: left }
+  th button:hover { color: var(--text); text-decoration: underline }
+  .sort-indicator::before { margin-left: 6px }
+  th[aria-sort=ascending] .sort-indicator::before { content: '↑' }
+  th[aria-sort=descending] .sort-indicator::before { content: '↓' }
+  td { border-top: 1px solid var(--divider); font: 14px/1.45 ui-monospace, monospace }
+  tr:hover { background: var(--hover) }
+  a { color: var(--link); text-decoration: none }
+  a:hover, a:focus { text-decoration: underline }
+  td:first-child { width: 36% }
+  td:first-child a { color: var(--text); font-weight: bold }
+  td:first-child span { color: var(--muted); font-weight: normal }
+  td:nth-child(4) { white-space: nowrap }
+  .label { font: 600 13px/1.5 system-ui, sans-serif; display: inline-block; padding: 3px 10px;
+    border-radius: 16px; background: var(--bg); color: var(--ink) }
+  small { display: block; font: 12px/1.5 system-ui, sans-serif }
+  footer { margin: 18px 0 }
+  #empty { text-align: center; margin: 32px }
+  @media (max-width: 760px) {
+    main { margin: 20px auto }
+    header, nav { gap: 8px }
+    input { width: 100% }
+    button { font-size: 13px; padding: 7px 9px }
+    thead tr { display: grid; grid-template-columns: 1fr 1fr; background: var(--heading) }
+    thead th:nth-child(2), thead th:nth-child(3) { display: none }
+    tbody tr:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px;
+      border-top: 1px solid var(--divider) }
+    td { padding: 0; border: 0 }
+    td:first-child { width: auto; grid-column: 1/-1 }
+    td[data-title]::before { content: attr(data-title); display: block; color: var(--muted);
+      font: 12px/1.6 system-ui, sans-serif }
+    td:nth-child(4) { grid-row: 2; grid-column: 1/-1 }
+  }
+  @media (max-width: 470px) {
+    .filters { display: grid; width: 100%; grid-template-columns: 1fr 1fr }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="brand" href="https://aur.archlinux.org/packages/?SeB=m&amp;K=mschu">
+      <svg width="32" height="32" fill="#1793d1" aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M11.39.605C10.376 3.092 9.764 4.72 8.635 7.132c.693.734 1.543 1.589 2.923 2.554-1.484-.61-2.496-1.224-3.252-1.86C6.86 10.842 4.596 15.138 0 23.395c3.612-2.085 6.412-3.37 9.021-3.862a6.61 6.61 0 01-.171-1.547l.003-.115c.058-2.315 1.261-4.095 2.687-3.973 1.426.12 2.534 2.096 2.478 4.409a6.52 6.52 0 01-.146 1.243c2.58.505 5.352 1.787 8.914 3.844-.702-1.293-1.33-2.459-1.929-3.57-.943-.73-1.926-1.682-3.933-2.713 1.38.359 2.367.772 3.137 1.234-6.09-11.334-6.582-12.84-8.67-17.74zM22.898 21.36v-.623h-.234v-.084h.562v.084h-.234v.623h.331v-.707h.142l.167.5.034.107a2.26 2.26 0 01.038-.114l.17-.493H24v.707h-.091v-.593l-.206.593h-.084l-.205-.602v.602h-.091"/></svg>
+      ArchLinux AUR
+    </a>
+    <div class="header-links">
+      <span>Last checked {{ checked }}</span>
+      <a class="repository" href="{{ repository_url }}"
+         aria-label="View dashboard repository on GitHub" title="View repository on GitHub">
+        <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+  <h1>Package status</h1>
+  <p>{{ counts.Outdated }} of {{ rows|length }} packages have newer upstream releases.</p>
+  <div class="bar" aria-hidden="true">
+    {% for status in statuses if counts[status] %}
+    <span class="{{ status|lower }}" style="flex: {{ counts[status] }}"></span>
+    {% endfor %}
+  </div>
+  <nav aria-label="Filter packages">
+    <div class="filters">
+      <button aria-pressed="true" data-filter="">All <b>{{ rows|length }}</b></button>
+      {% for status in statuses %}
+      <button aria-pressed="false" class="dot {{ status|lower }}" data-filter="{{ status }}">{{ status }} <b>{{ counts[status] }}</b></button>
+      {% endfor %}
+    </div>
+    <input type="search" placeholder="Search packages…" aria-label="Search packages">
+  </nav>
+  <section>
+    <table aria-label="AUR and upstream package versions">
+      <thead><tr>
+        <th scope="col" data-sort="package" aria-sort="ascending"><button type="button">Package<span class="sort-indicator" aria-hidden="true"></span></button></th>
+        <th scope="col">AUR</th>
+        <th scope="col">Upstream</th>
+        <th scope="col" data-sort="status"><button type="button">Version<span class="sort-indicator" aria-hidden="true"></span></button></th>
+      </tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr data-status="{{ row.status }}" data-status-rank="{{ statuses.index(row.status) }}">
+          <td><a href="{{ row.package_url }}">{{ row.name }}</a></td>
+          <td data-title="AUR">{{ row.packaged or '—' }}</td>
+          <td data-title="Upstream">
+            {% if row.url and row.upstream %}<a href="{{ row.url }}">{{ row.upstream }}</a>{% else %}{{ row.upstream or '—' }}{% endif %}
+          </td>
+          <td><span class="dot label {{ row.status|lower }}">{{ row.status }}</span>
+            {% if row.reason %}<small>{{ row.reason }}</small>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p id="empty" hidden>No packages match these filters.</p>
+  </section>
+  <footer>
+    Updated daily from AUR, PyPI, GitHub and CTAN, using the PKGBUILDs in this repository.
+    Review indicates missing data, a development package, an unfamiliar version format or an AUR version ahead of upstream.
+  </footer>
+</main>
+<script>
+  const search = document.querySelector('input');
+  const buttons = document.querySelectorAll('button[data-filter]');
+  const tbody = document.querySelector('tbody');
+  const rows = [...tbody.rows];
+  const sortHeaders = document.querySelectorAll('th[data-sort]');
+  for (const header of sortHeaders) {
+    header.querySelector('button').addEventListener('click', () => {
+      const descending = header.getAttribute('aria-sort') === 'ascending';
+      for (const other of sortHeaders) other.removeAttribute('aria-sort');
+      header.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      const sorted = [...rows];
+      if (header.dataset.sort === 'status') {
+        const direction = descending ? -1 : 1;
+        sorted.sort((a, b) => direction * (a.dataset.statusRank - b.dataset.statusRank));
+      } else if (descending) {
+        sorted.reverse();
+      }
+      tbody.append(...sorted);
+    });
+  }
+  function filter() {
+    const status = document.querySelector('button[aria-pressed=true]').dataset.filter;
+    const query = search.value.trim().toLowerCase();
+    for (const row of document.querySelectorAll('tbody tr')) {
+      row.hidden = (status && row.dataset.status !== status) ||
+                   !row.cells[0].textContent.toLowerCase().includes(query);
+    }
+    document.querySelector('#empty').hidden = !!document.querySelector('tbody tr:not([hidden])');
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      for (const other of buttons) other.setAttribute('aria-pressed', other === button);
+      filter();
+    });
+  }
+  search.addEventListener('input', filter);
+</script>
+</body>
+</html>

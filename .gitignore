@@ -5,3 +5,7 @@
 *.pkg.tar*
 *.jar
 *.py
+!/.github/workflows/*.yml
+!/.github/dashboard/*
+/.github/dashboard/__pycache__/
+/_site/
