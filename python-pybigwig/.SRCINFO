@@ -1,6 +1,6 @@
 pkgbase = python-pybigwig
 	pkgdesc = A Python extension for quick access to bigWig and bigBed files
-	pkgver = 0.3.29
+	pkgver = 0.3.30
 	pkgrel = 1
 	url = https://github.com/deeptools/pyBigWig
 	arch = x86_64
@@ -13,7 +13,7 @@ pkgbase = python-pybigwig
 	depends = python-numpy
 	depends = zlib
 	options = !emptydirs
-	source = pyBigWig-0.3.29.tar.gz::https://github.com/deeptools/pyBigWig/archive/refs/tags/0.3.29.tar.gz
-	sha256sums = 17742ec653cc5acba9132afb958a4fc2446f1ae18d236d906b1a5cc2339e91a1
+	source = pyBigWig-0.3.30.tar.gz::https://github.com/deeptools/pyBigWig/archive/refs/tags/0.3.30.tar.gz
+	sha256sums = 43e2746dbce34172c5ef8f0259114b2845f742897742ab63e1c2935d3fc9bef2
 
 pkgname = python-pybigwig
