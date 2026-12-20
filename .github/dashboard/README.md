@@ -20,7 +20,8 @@ directly. GitHub archive URLs track tags using the recipe's tag convention,
 excluding common prerelease names. Release assets use stable GitHub releases
 with a tag fallback. Arch's native `vercmp` compares versions,
 ignoring AUR epochs and package releases. Development packages have a green
-VCS package badge. Unsupported or missing upstream metadata stays visible as
+Live badge and count as Current in the summary and filter.
+Unsupported or missing upstream metadata stays visible as
 Review, with the reason shown on hover. A completely failed
 upstream lookup prevents publication. GitHub Actions supplies its read-only
 token for GitHub API requests. Locally, `GITHUB_TOKEN` is optional.
