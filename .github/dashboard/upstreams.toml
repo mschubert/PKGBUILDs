@@ -41,16 +41,6 @@ use_max_tag = true
 include_regex = 'v\d+(?:\.\d+)+'
 prefix = "v"
 
-[laspack]
-# Netlib uses an unversioned tarball. Read only the version header.
-source = "cmd"
-url = "https://www.netlib.org/linalg/"
-cmd = '''
-curl -fsSL --max-time 20 https://www.netlib.org/linalg/laspack.tgz |
-  tar -xzO laspack/version.h |
-  awk -F'"' '/^#define LASPACK_VERSION / {print $2}'
-'''
-
 [latex-mathabx]
 # CTAN omits the version from its JSON. The recipe uses the style file date.
 source = "regex"
