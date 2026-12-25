@@ -1,6 +1,7 @@
 """Offline checks for the AUR dashboard generator."""
 import json
 from pathlib import Path
+import re
 import tempfile
 import tomllib
 import unittest
@@ -17,6 +18,11 @@ class Dashboard(unittest.TestCase):
         self.repository.mkdir()
         self.output = Path(temp.name) / "site"
 
+    def use_upstreams(self, content=""):
+        path = self.repository / "upstreams.toml"
+        path.write_text(content)
+        self.enterContext(patch.object(build, "UPSTREAMS", path))
+
     def package(self, name, urls="", version="1.0"):
         directory = self.repository / name
         directory.mkdir()
@@ -25,6 +31,7 @@ class Dashboard(unittest.TestCase):
         return directory
 
     def test_discovers_packages_without_readme(self):
+        self.use_upstreams()
         self.package("python-cgen")
         (self.repository / "unrelated").mkdir()
         self.assertEqual([r["name"] for r in build.packages(self.repository)], ["python-cgen"])
@@ -32,6 +39,7 @@ class Dashboard(unittest.TestCase):
         self.assertEqual([r["name"] for r in build.packages(self.repository)], ["python-cgen", "python-yte"])
 
     def test_discovers_package_names_and_development_variants(self):
+        self.use_upstreams()
         names = ["blast+-bin", "muscle", "python-argparse_dataclass", "latex-enumitem",
                  "gnome-shell-extension-impatience", "gnome-shell-extension-impatience-git"]
         for name in names:
@@ -54,6 +62,31 @@ class Dashboard(unittest.TestCase):
         rows = list(build.packages(self.repository))
         self.assertEqual(rows[0]["config"], dict(source="github", github="owner/project", use_max_tag=True, exclude_regex=build.PRERELEASE_TAGS, prefix="v", include_regex=r"v\d.*"))
         self.assertEqual(rows[1]["config"], dict(source="pypi", pypi="cgen"))
+
+    def test_manual_checks_override_only_the_named_package(self):
+        split = self.package("imagej", "url = https://github.com/owner/example")
+        with (split / ".SRCINFO").open("a") as info:
+            info.write("pkgname = imagej-docs\n")
+        self.package("blast+-bin")
+        self.package("hmmer")
+        configs = {row["name"]: row["config"] for row in build.packages(self.repository)}
+        self.assertEqual(configs["imagej-docs"]["github"], "owner/example")
+        self.assertEqual(configs["imagej"]["source"], "regex")
+        headings = "<h3>Version 1.54u 22 December\n<h3>Version 1.51 1 January"
+        self.assertEqual(re.findall(configs["imagej"]["regex"], headings), ["1.54u"])
+        self.assertEqual(configs["blast+-bin"]["source"], "regex")
+        self.assertEqual(configs["hmmer"]["github"], "EddyRivasLab/hmmer")
+
+    def test_hmmer_release_lines_are_checked_separately(self):
+        from nvchecker.core import apply_list_options, substitute_version
+        tags = ["2.3.2", "2.4dev1", "2.4i", "hmmer-3.4", "infernal-1.1.5"]
+        self.package("hmmer")
+        self.package("hmmer2")
+        expected = {"hmmer": "3.4", "hmmer2": "2.4i"}
+        configs = {row["name"]: row["config"] for row in build.packages(self.repository)}
+        for name, version in expected.items():
+            selected = apply_list_options(tags.copy(), configs[name], name)
+            self.assertEqual(substitute_version(selected, configs[name]), version)
 
     def test_tag_prefixes_and_version_separators(self):
         for url, prefix, separator in [
@@ -120,7 +153,8 @@ class Dashboard(unittest.TestCase):
             ("2:1.54t-1", "1.54t", False, "Current"),
             ("0.6g-2", "0.6h", False, "Outdated"),
             ("1.10-3", "v1.9", False, "Review"),
-            (None, "1.0", False, "Review"),
+            (None, "1.0", False, "Missing"),
+            (None, None, True, "Missing"),
             ("1.0-1", None, False, "Review"),
             ("r100-1", "2.0", True, "Current"),
             ("1.0-1", "<bad>", False, "Review"),
@@ -129,11 +163,15 @@ class Dashboard(unittest.TestCase):
                 self.assertEqual(build.classify(local, remote, development)[0], status)
 
     def test_renders_alphabetically_with_branding_and_no_qa_column(self):
+        self.use_upstreams()
         for name in ("zeta", "alpha"):
             self.package(name, f"url = https://github.com/owner/{name}")
         self.package("missing")
+        self.package("missing-git")
+        self.package("unsupported")
         self.package("example-git")
         results = {"aur:alpha": {"version": "1.0-1"}, "upstream:alpha": {"version": "1.0"},
+                   "aur:example-git": {"version": "r100-1"}, "aur:unsupported": {"version": "1.0-1"},
                    "aur:zeta": {"version": "1.0-1"}, "upstream:zeta": {"version": "<unsafe>", "url": "javascript:alert(1)"}}
         with patch.object(build, "releases", return_value=results):
             build.build(self.repository, self.output)
@@ -153,13 +191,68 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn("Gentoo", html)
         self.assertNotIn("repology.org", html)
         self.assertIn('class="dot label review" title="No supported upstream ID">Review</span>', html)
+        self.assertEqual(html.count('class="dot label missing" title="Package not found in the AUR">Missing</span>'), 2)
+        self.assertEqual(html.count('data-status="Missing"'), 2)
+        self.assertIn('data-filter="Missing">Missing <b>2</b>', html)
+        self.assertIn('<span class="missing" style="flex: 2"></span>', html)
         self.assertIn('class="dot label current">Live</span>', html)
         self.assertIn('data-filter="Current">Current <b>2</b>', html)
         self.assertIn('<span class="current" style="flex: 2"></span>', html)
         self.assertNotIn('data-filter="Live"', html)
         self.assertNotIn("<small>", html)
 
+    def test_manual_check_reaches_nvchecker_and_links_to_release_page(self):
+        self.package("imagej")
+        results = {"aur:imagej": {"version": "2:1.54t-1"}, "upstream:imagej": {"version": "1.54u"}}
+        with patch.object(build, "nvcheck", return_value=results) as check:
+            build.build(self.repository, self.output)
+        config = check.call_args.args[0]["upstream:imagej"]
+        self.assertEqual(config["source"], "regex")
+        html = (self.output / "index.html").read_text()
+        self.assertIn('href="https://imagej.net/ij/notes.html">1.54u</a>', html)
+        self.assertIn('data-status="Outdated"', html)
+
+    def test_removed_packages_keep_remote_versions_and_count_as_missing(self):
+        self.use_upstreams("""
+            [removed]
+            source = "pypi"
+            pypi = "example"
+            [removed-git]
+            source = "github"
+            github = "owner/project"
+            [gone]
+            source = "pypi"
+            pypi = "gone"
+            [split-docs]
+            source = "pypi"
+            pypi = "docs"
+        """)
+        split = self.package("split")
+        with (split / ".SRCINFO").open("a") as info:
+            info.write("pkgname = split-docs\n")
+        results = {
+            "aur:removed": {"version": "1.2-1"}, "upstream:removed": {"version": "1.3"},
+            "aur:removed-git": {"version": "r100-1"},
+            "aur:split": {"version": "1.0-1"}, "aur:split-docs": {"version": "1.0-1"},
+            "upstream:split-docs": {"version": "1.0"},
+        }
+        with patch.object(build, "nvcheck", return_value=results) as check:
+            build.build(self.repository, self.output)
+        entries = check.call_args.args[0]
+        self.assertIn("aur:removed", entries)
+        self.assertEqual(entries["upstream:removed"]["pypi"], "example")
+        html = (self.output / "index.html").read_text()
+        self.assertIn('data-filter="Missing">Missing <b>3</b>', html)
+        self.assertEqual(html.count('title="Package missing from the repository">Missing</span>'), 2)
+        self.assertIn('title="Package missing from both the repository and the AUR">Missing</span>', html)
+        self.assertNotIn(">Live</span>", html)
+        self.assertIn(">1.2-1</td>", html)
+        self.assertRegex(html, r'data-title="Upstream">\s*1\.3\s*</td>')
+        self.assertEqual(html.count(">split-docs</a>"), 1)
+        self.assertIn('data-filter="Current">Current <b>1</b>', html)
+
     def test_empty_or_failed_checks_keep_existing_report(self):
+        self.use_upstreams()
         self.output.mkdir()
         (self.output / "index.html").write_text("last good report")
         with self.assertRaisesRegex(SystemExit, "No PKGBUILDs found"):

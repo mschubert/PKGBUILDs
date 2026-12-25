@@ -9,12 +9,14 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 from urllib.parse import quote, unquote
 
 from jinja2 import Environment, FileSystemLoader
 
 REPOSITORY = "https://github.com/mschubert/PKGBUILDs"
-STATUSES = ("Outdated", "Review", "Current")
+UPSTREAMS = Path(__file__).with_name("upstreams.toml")
+STATUSES = ("Missing", "Outdated", "Review", "Current")
 VCS_SUFFIX = re.compile(r"-(git|hg|svn|bzr)$")
 PRERELEASE_TAGS = r"(?i).*(?:alpha|beta|rc|pre|dev)[._-]?\d*|.*\d[ab]\d+"
 
@@ -84,14 +86,20 @@ def upstream(data):
 
 
 def packages(repository):
-    """Discover packages from the checkout, including split and VCS packages."""
+    """Include every package in the checkout or the manual upstream checks."""
+    local = {}
     for path in sorted(repository.glob("*/PKGBUILD")):
         directory = path.parent
         data = srcinfo(directory)
         config = upstream(data)
         # Split packages inherit upstream metadata from their package base.
         for package in data.get("pkgname", [directory.name]):
-            yield dict(name=package, development=bool(VCS_SUFFIX.search(package)), config=config)
+            local[package] = config
+    with UPSTREAMS.open("rb") as source:
+        overrides = tomllib.load(source)
+    for package, config in (local | overrides).items():
+        yield dict(name=package, development=bool(VCS_SUFFIX.search(package)),
+                   in_repository=package in local, config=config)
 
 
 def nvcheck(entries, directory, tag="releases"):
@@ -132,11 +140,15 @@ def releases(rows):
         return results
 
 
-def classify(packaged, upstream, development=False):
+def classify(packaged, upstream, development=False, in_repository=True):
+    if not in_repository:
+        if not packaged:
+            return "Missing", "Package missing from both the repository and the AUR"
+        return "Missing", "Package missing from the repository"
+    if not packaged:
+        return "Missing", "Package not found in the AUR"
     if development:
         return "Current", ""
-    if not packaged:
-        return "Review", "No AUR result"
     if not upstream:
         return "Review", "No upstream result"
     # Epoch and pkgrel are packaging details, unrelated to upstream releases.
@@ -161,11 +173,15 @@ def build(repository, output):
         row["packaged"] = results.get(f'aur:{row["name"]}', {}).get("version")
         result = results.get(f'upstream:{row["name"]}', {})
         row["upstream"] = result.get("version")
-        url = result.get("url") or (row["config"] or {}).get("url", "")
-        row["url"] = url if url.startswith(("https://github.com/", "https://pypi.org/", "https://www.ctan.org/")) else None
+        url = result.get("url") or ""
+        if not url.startswith(("https://github.com/", "https://pypi.org/", "https://www.ctan.org/")):
+            url = (row["config"] or {}).get("url", "")
+        row["url"] = url if url.startswith("https://") else None
         row["package_url"] = f'https://aur.archlinux.org/packages/{quote(row["name"], safe="")}'
-        row["status"], row["reason"] = classify(row["packaged"], row["upstream"], row["development"])
-        if not row["config"] and not row["development"]:
+        row["status"], row["reason"] = classify(
+            row["packaged"], row["upstream"], row["development"], row["in_repository"]
+        )
+        if row["status"] == "Review" and not row["config"]:
             row["reason"] = "No supported upstream ID"
     rows.sort(key=lambda row: row["name"].casefold())
     counts = Counter(row["status"] for row in rows)

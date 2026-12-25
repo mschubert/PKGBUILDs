@@ -11,6 +11,7 @@
     --text: #242239; --muted: #64617a; --link: #5443a0; --selected: #363054;
     --border: #dcdbe7; --divider: #ebeaf2;
   }
+  .missing { --ink: #a30c2b; --bg: #ffe2e7; --dot: #d9143a }
   .outdated { --ink: #ab391f; --bg: #ffede6; --dot: #e76641 }
   .current { --ink: #096553; --bg: #def6ed; --dot: #1c9a7e }
   .review { --ink: #835800; --bg: #fff3cc; --dot: #dda72a }
@@ -20,6 +21,7 @@
       --text: #f0eef9; --muted: #b6b2cd; --link: #bdb1ff; --selected: #594798;
       --border: #494661; --divider: #36344a;
     }
+    .missing { --ink: #ffadbc; --bg: #541627; --dot: #ff4265 }
     .outdated { --ink: #ffb59f; --bg: #482b2c; --dot: #ff8863 }
     .current { --ink: #88e5ca; --bg: #143b36; --dot: #42cfab }
     .review { --ink: #ffdb85; --bg: #44351f; --dot: #f5bd48 }
@@ -93,8 +95,9 @@
       font: 12px/1.6 system-ui, sans-serif }
     td:nth-child(4) { grid-row: 2; grid-column: 1/-1 }
   }
-  @media (max-width: 470px) {
+  @media (max-width: 550px) {
     .filters { display: grid; width: 100%; grid-template-columns: 1fr 1fr }
+    .filters button:first-child { grid-column: 1/-1 }
   }
 </style>
 </head>
@@ -147,7 +150,7 @@
           <td data-title="Upstream">
             {% if row.url and row.upstream %}<a href="{{ row.url }}">{{ row.upstream }}</a>{% else %}{{ row.upstream or '—' }}{% endif %}
           </td>
-          <td><span class="dot label {{ row.status|lower }}"{% if row.reason %} title="{{ row.reason }}"{% endif %}>{{ 'Live' if row.development else row.status }}</span>
+          <td><span class="dot label {{ row.status|lower }}"{% if row.reason %} title="{{ row.reason }}"{% endif %}>{{ 'Live' if row.development and row.status == 'Current' else row.status }}</span>
           </td>
         </tr>
       {% endfor %}
@@ -156,8 +159,9 @@
     <p id="empty" hidden>No packages match these filters.</p>
   </section>
   <footer>
-    Updated daily from AUR, PyPI, GitHub and CTAN, using the PKGBUILDs in this repository.
-    Review indicates missing data, an unfamiliar version format or an AUR version ahead of upstream.
+    Updated daily from the AUR and upstream projects.
+    Missing means the package is absent from the repository, the AUR, or both.
+    Review indicates missing upstream data, an unfamiliar version format or an AUR version ahead of upstream.
   </footer>
 </main>
 <script>

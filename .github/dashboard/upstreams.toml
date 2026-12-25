@@ -1,0 +1,80 @@
+# Each table overrides upstream detection for one AUR package name.
+["blast+-bin"]
+source = "regex"
+url = "https://ftp.ncbi.nlm.nih.gov/blast/executables/blast+/LATEST/"
+regex = 'ncbi-blast-(\d+\.\d+\.\d+)\+-x64-linux\.tar\.gz"'
+
+[emboss]
+source = "regex"
+url = "https://emboss.sourceforge.net/news/"
+regex = 'EMBOSS Release (\d+\.\d+\.\d+)'
+
+[firehose_get]
+source = "regex"
+url = "https://gdac.broadinstitute.org/runs/code/"
+regex = 'firehose_get-v(\d+\.\d+\.\d+)\.zip"'
+
+[hmmer]
+source = "github"
+github = "EddyRivasLab/hmmer"
+use_max_tag = true
+include_regex = 'hmmer-3\.[\d.]+'
+prefix = "hmmer-"
+
+[hmmer2]
+source = "github"
+github = "EddyRivasLab/hmmer"
+use_max_tag = true
+# Start at 2.4 because nvchecker sorts the old numeric 2.3.2 above 2.4i.
+include_regex = '2\.(?:[4-9]|\d{2,})(?:\.\d+)*[a-z]?'
+
+[imagej]
+source = "regex"
+url = "https://imagej.net/ij/notes.html"
+# The newest heading comes first. Older numeric releases can outrank letter suffixes.
+regex = '(?s)\A.*?<h3>Version (1\.\d+[a-z]?) '
+
+[interbench]
+source = "github"
+github = "ckolivas/interbench"
+use_max_tag = true
+include_regex = 'v\d+(?:\.\d+)+'
+prefix = "v"
+
+[laspack]
+# Netlib uses an unversioned tarball. Read only the version header.
+source = "cmd"
+url = "https://www.netlib.org/linalg/"
+cmd = '''
+curl -fsSL --max-time 20 https://www.netlib.org/linalg/laspack.tgz |
+  tar -xzO laspack/version.h |
+  awk -F'"' '/^#define LASPACK_VERSION / {print $2}'
+'''
+
+[latex-mathabx]
+# CTAN omits the version from its JSON. The recipe uses the style file date.
+source = "regex"
+url = "https://ftp.fau.de/ctan/fonts/mathabx/texinputs/"
+regex = 'mathabx\.sty</a>\s+(\d{4}-\d{2}-\d{2})'
+from_pattern = "-"
+to_pattern = "."
+
+[libdai]
+source = "regex"
+url = "https://staff.fnwi.uva.nl/j.m.mooij/libDAI/"
+regex = 'libDAI-(\d+\.\d+\.\d+)\.tar\.gz"'
+
+[phylip]
+source = "regex"
+url = "https://phylipweb.github.io/phylip/getme-new1.html"
+regex = 'phylip-(\d+\.\d+)\.zip"'
+
+[pymol-autodock]
+source = "regex"
+url = "https://raw.githubusercontent.com/Pymol-Scripts/Pymol-script-repo/master/plugins/autodock_plugin.py"
+regex = '__version__ = "(\d+\.\d+\.\d+)"'
+
+[vim-wombat]
+source = "regex"
+url = "https://www.vim.org/scripts/script.php?script_id=2465"
+regex = '>wombat256\.vim</a></td>\s*<td[^>]*><b>(\d+\.\d+)</b>'
